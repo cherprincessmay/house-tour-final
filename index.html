@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spell Escape Game</title>
+  
+  <!-- Tailwind CSS for styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Custom Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-1rem); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-in { animation: slideIn 0.3s ease-out forwards; }
+
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .zoom-in { animation: zoomIn 0.5s ease-out forwards; }
+
+    .hide { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-indigo-950 font-sans flex items-center justify-center p-4">
+
+  <div class="w-full max-w-4xl bg-indigo-900 rounded-3xl overflow-hidden shadow-2xl border-4 border-indigo-500 relative">
+    
+    <!-- Audio Toggle -->
+    <button id="mute-btn" class="absolute top-4 right-4 z-50 bg-indigo-900/50 p-3 rounded-full hover:bg-indigo-800 transition-colors backdrop-blur-md border border-indigo-400">
+      <i data-lucide="volume-2" id="mute-icon" class="text-white w-6 h-6"></i>
+    </button>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="flex flex-col items-center justify-center text-center">
+      <div class="w-full h-[300px] sm:h-[400px] relative">
+        <img id="start-img" src="" alt="Magical Anime House" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-indigo-900 to-transparent"></div>
+      </div>
+      <div class="p-8 -mt-16 relative z-10">
+        <h1 class="text-5xl md:text-6xl font-black text-white mb-4 drop-shadow-lg tracking-wider">
+          SPELL ESCAPE
+        </h1>
+        <p class="text-xl text-indigo-200 mb-8 max-w-md mx-auto font-medium">
+          Listen to the voice and unscramble the words to find the 6 keys and escape the Magic House!
+        </p>
+        <div class="mb-6 w-full max-w-xs mx-auto">
+          <input type="text" id="player-name" placeholder="Enter your name..." class="w-full px-6 py-4 rounded-full bg-white/10 text-white placeholder-indigo-300 border-2 border-indigo-400 focus:outline-none focus:border-green-400 text-center text-xl shadow-inner backdrop-blur-sm transition-colors" maxlength="15" />
+        </div>
+        <button id="start-btn" class="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white transition-all duration-200 bg-green-500 rounded-full hover:bg-green-400 hover:scale-105 hover:shadow-xl hover:shadow-green-500/30 text-2xl disabled:opacity-50 disabled:cursor-not-allowed">
+          <i data-lucide="play" class="w-8 h-8 mr-2 fill-current"></i>
+          START GAME
+        </button>
+      </div>
+    </div>
+
+    <!-- PLAYING SCREEN -->
+    <div id="playing-screen" class="flex flex-col h-full relative hide">
+      
+      <!-- Header / HUD -->
+      <div class="bg-indigo-950/80 p-4 flex justify-between items-center border-b border-indigo-700 backdrop-blur-md">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="door-open" class="text-indigo-300 w-8 h-8"></i>
+          <span id="level-text" class="text-white text-xl font-bold tracking-widest uppercase">
+            Room 1 / 6
+          </span>
+        </div>
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center bg-indigo-900 px-4 py-2 rounded-full border border-green-500/30 shadow-[0_0_15px_rgba(34,197,94,0.2)]">
+            <i data-lucide="star" class="text-green-400 w-6 h-6 mr-2 fill-current"></i>
+            <span id="score-text" class="text-green-400 text-2xl font-black">0</span>
+          </div>
+          <div class="flex items-center bg-indigo-900 px-4 py-2 rounded-full border border-yellow-500/30 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+            <i data-lucide="key" class="text-yellow-400 w-6 h-6 mr-2"></i>
+            <span id="keys-text" class="text-yellow-400 text-2xl font-black">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Image & Overlays -->
+      <div class="relative w-full h-[250px] md:h-[350px]">
+        <img id="room-img" src="" alt="Room" class="w-full h-full object-cover" />
+        
+        <!-- Magic Hint Overlay -->
+        <div class="absolute top-4 left-4 z-20">
+          <button id="hint-btn" class="flex items-center space-x-2 bg-indigo-600/90 hover:bg-indigo-500 text-white px-4 py-2 rounded-full backdrop-blur-sm shadow-lg font-bold border border-indigo-400 transition-all disabled:opacity-50">
+            <span id="hint-icon">✨</span>
+            <span>Magic Hint</span>
+          </button>
+          <div id="hint-display" class="hide bg-white/95 backdrop-blur-sm text-indigo-900 px-6 py-3 rounded-2xl shadow-xl font-bold text-xl border-4 border-indigo-400 slide-in">
+            <!-- Hint text goes here -->
+          </div>
+        </div>
+
+        <!-- Instructions Overlay -->
+        <div class="absolute bottom-0 w-full bg-gradient-to-t from-indigo-900 via-indigo-900/80 to-transparent pt-12 pb-4 flex flex-col items-center">
+          <button id="listen-btn" class="bg-green-500 hover:bg-green-400 text-white rounded-full px-6 py-3 mb-2 shadow-xl border-2 border-green-300 flex items-center space-x-2 transition-transform active:scale-95">
+            <i data-lucide="ear" class="w-7 h-7"></i>
+            <span class="font-bold text-xl">Listen to Word</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Spelling Mechanics -->
+      <div class="p-6 md:p-8 bg-indigo-900 flex flex-col items-center w-full">
+        
+        <!-- Answer Slots -->
+        <div id="slots-container" class="flex flex-wrap justify-center gap-6 md:gap-10 mb-8 min-h-[4rem] w-full">
+          <!-- Slots rendered via JS -->
+        </div>
+
+        <!-- Jumbled Pool (Clues) -->
+        <div id="jumbled-container" class="flex flex-wrap justify-center gap-3 max-w-2xl w-full">
+          <!-- Jumbled keys rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Feedback Overlays -->
+      <div id="feedback-correct" class="hide absolute inset-0 z-50 flex flex-col items-center justify-center bg-green-500/95 backdrop-blur-sm fade-in">
+        <i data-lucide="check-circle" class="w-32 h-32 text-white mb-4 animate-bounce"></i>
+        <h2 id="feedback-correct-word" class="text-6xl font-black text-white drop-shadow-lg uppercase">CORRECT!</h2>
+        <p class="text-2xl text-green-100 mt-2 font-bold">+1 Key Found</p>
+      </div>
+      
+      <div id="feedback-wrong" class="hide absolute inset-0 z-50 flex flex-col items-center justify-center bg-red-600/95 backdrop-blur-sm fade-in">
+        <i data-lucide="x-circle" class="w-32 h-32 text-white mb-4 animate-pulse"></i>
+        <h2 class="text-6xl font-black text-white drop-shadow-lg">TRY AGAIN!</h2>
+      </div>
+    </div>
+
+    <!-- WIN SCREEN -->
+    <div id="win-screen" class="flex flex-col items-center justify-center text-center hide">
+      <div class="w-full h-[300px] sm:h-[400px] relative">
+        <img id="win-img" src="" alt="Open Door Freedom" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-indigo-900 to-transparent"></div>
+      </div>
+      <div class="p-8 -mt-16 relative z-10 w-full">
+        <div class="flex justify-center mb-4 space-x-2" id="win-keys-container">
+          <!-- Animated keys injected here -->
+        </div>
+        <h1 class="text-6xl font-black text-white mb-4 drop-shadow-lg text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-green-400">
+          YOU ESCAPED!
+        </h1>
+        <p class="text-2xl text-indigo-200 mb-6 font-medium">
+          Great job! You spelled all the rooms correctly.
+        </p>
+        
+        <!-- Leaderboard Feature -->
+        <div class="bg-indigo-950/80 p-6 rounded-2xl border border-yellow-400/30 mb-8 max-w-md mx-auto backdrop-blur-sm shadow-xl w-full">
+          <h3 class="text-2xl font-bold text-white mb-4 flex items-center justify-center">
+            <i data-lucide="trophy" class="text-yellow-400 w-6 h-6 mr-2"></i>
+            Leaderboard
+          </h3>
+          <div id="leaderboard-container" class="flex flex-col space-y-2 mb-4">
+            <!-- Leaderboard rows injected here -->
+          </div>
+          <div class="text-xl text-green-300 font-bold mt-4 pt-4 border-t border-indigo-700">
+            Your Score: <span id="final-score-text">0</span>
+          </div>
+        </div>
+
+        <button id="play-again-btn" class="inline-flex items-center justify-center px-8 py-4 font-bold text-white transition-all duration-200 bg-indigo-500 rounded-full hover:bg-indigo-400 hover:scale-105 shadow-lg text-2xl">
+          PLAY AGAIN
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // System APIs
+    const apiKey = ""; 
+
+    // Constants & Game Data
+    const ROOMS = [
+      { id: 'bedroom', name: 'Bedroom', image: 'https://image.pollinations.ai/prompt/anime%20style%20cozy%20bedroom%20bed%20pillow%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' },
+      { id: 'bathroom', name: 'Bathroom', image: 'https://image.pollinations.ai/prompt/anime%20style%20clean%20bathroom%20bathtub%20mirror%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' },
+      { id: 'kitchen', name: 'Kitchen', image: 'https://image.pollinations.ai/prompt/anime%20style%20kitchen%20stove%20fridge%20cooking%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' },
+      { id: 'dining', name: 'Dining Room', image: 'https://image.pollinations.ai/prompt/anime%20style%20dining%20room%20table%20chairs%20food%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' },
+      { id: 'living', name: 'Living Room', image: 'https://image.pollinations.ai/prompt/anime%20style%20living%20room%20sofa%20tv%20cozy%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' },
+      { id: 'yard', name: 'Yard', image: 'https://image.pollinations.ai/prompt/anime%20style%20house%20backyard%20green%20grass%20trees%20sunny%20vivid%20colors%20studio%20ghibli?width=800&height=500&nologo=true' }
+    ];
+
+    const START_IMAGE = 'https://image.pollinations.ai/prompt/anime%20style%20magical%20house%20door%20glowing%20vivid%20colors?width=800&height=500&nologo=true';
+    const WIN_IMAGE = 'https://image.pollinations.ai/prompt/anime%20style%20open%20door%20beautiful%20landscape%20freedom%20vivid%20colors%20ghibli?width=800&height=500&nologo=true';
+
+    // State Variables
+    let currentLevel = 0;
+    let keysCount = 0;
+    let feedback = null;
+    let isMuted = false;
+    let slots = [];
+    let jumbledPool = [];
+    let audioCtx = null;
+    let bgm = null;
+    let playTimeout = null;
+    let playerName = '';
+    let score = 0;
+
+    // Elements
+    const el = (id) => document.getElementById(id);
+    const screens = {
+      start: el('start-screen'),
+      playing: el('playing-screen'),
+      win: el('win-screen')
+    };
+
+    // Initialize lucide icons
+    lucide.createIcons();
+
+    // Preload & Setup
+    window.onload = () => {
+      // Set static images
+      el('start-img').src = START_IMAGE;
+      el('win-img').src = WIN_IMAGE;
+
+      // Preload room images
+      ROOMS.forEach(room => {
+        const img = new Image();
+        img.src = room.image;
+      });
+
+      // BGM Setup
+      bgm = new Audio('https://assets.mixkit.co/music/preview/mixkit-magical-dream-scape-130.mp3');
+      bgm.loop = true;
+      bgm.volume = 0.3;
+      bgm.preload = 'auto';
+
+      // Event Listeners
+      el('start-btn').addEventListener('click', startGame);
+      el('play-again-btn').addEventListener('click', () => {
+        setScreen('start');
+        el('player-name').value = '';
+        el('start-btn').disabled = true;
+      });
+      el('mute-btn').addEventListener('click', toggleMute);
+      el('listen-btn').addEventListener('click', () => speakWord(ROOMS[currentLevel].name));
+      el('hint-btn').addEventListener('click', generateHint);
+
+      el('player-name').addEventListener('input', (e) => {
+        el('start-btn').disabled = !e.target.value.trim();
+      });
+      
+      // Initial state for start button
+      el('start-btn').disabled = true;
+    };
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!isMuted && bgm) {
+        bgm.play().catch(e => console.log("Audio play blocked", e));
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const icon = el('mute-icon');
+      if (isMuted) {
+        icon.setAttribute('data-lucide', 'volume-x');
+        if (bgm) bgm.pause();
+      } else {
+        icon.setAttribute('data-lucide', 'volume-2');
+        if (bgm) bgm.play();
+      }
+      lucide.createIcons(); // Refresh the icon
+    }
+
+    function playSFX(type) {
+      if (isMuted || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === 'correct') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554.37, now + 0.1);
+        osc.frequency.setValueAtTime(659.25, now + 0.2);
+        osc.frequency.setValueAtTime(880, now + 0.3);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + 0.05);
+        gain.gain.setValueAtTime(0.3, now + 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.2);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.05);
+        gain.gain.setValueAtTime(0.2, now + 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+    }
+
+    function speakWord(text) {
+      if (isMuted || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.85;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function setScreen(screenName) {
+      Object.values(screens).forEach(s => s.classList.add('hide'));
+      screens[screenName].classList.remove('hide');
+    }
+
+    function startGame() {
+      const nameInput = el('player-name').value.trim();
+      if (!nameInput) return; // Prevent starting without name
+      
+      playerName = nameInput;
+      initAudio();
+      currentLevel = 0;
+      keysCount = 0;
+      score = 0;
+      feedback = null;
+      slots = [];
+      setScreen('playing');
+      setupLevel();
+    }
+
+    function setupLevel() {
+      const room = ROOMS[currentLevel];
+      
+      // Update UI
+      el('level-text').innerText = `Room ${currentLevel + 1} / ${ROOMS.length}`;
+      el('keys-text').innerText = keysCount;
+      el('score-text').innerText = score;
+      el('room-img').src = room.image;
+      
+      // Reset Hint
+      el('hint-display').classList.add('hide');
+      el('hint-btn').classList.remove('hide');
+      el('hint-btn').disabled = false;
+      el('hint-icon').innerHTML = '✨';
+
+      // Setup spelling
+      const targetWord = room.name.toUpperCase();
+      const chars = targetWord.split('');
+      const lettersToJumble = chars.filter(c => c !== ' ');
+      const shuffled = [...lettersToJumble].sort(() => Math.random() - 0.5);
+      
+      jumbledPool = shuffled.map((char, index) => ({ id: index, char, used: false }));
+      slots = chars.map((char, index) => ({
+        index,
+        isSpace: char === ' ',
+        char: char === ' ' ? ' ' : null,
+        sourceId: null
+      }));
+
+      renderSpelling();
+
+      // Autoplay word
+      if (playTimeout) clearTimeout(playTimeout);
+      playTimeout = setTimeout(() => speakWord(room.name), 500);
+    }
+
+    function renderSpelling() {
+      const slotsContainer = el('slots-container');
+      const jumbledContainer = el('jumbled-container');
+      
+      slotsContainer.innerHTML = '';
+      jumbledContainer.innerHTML = '';
+
+      // Group slots by words to prevent wrapping in the middle of a word
+      const words = [];
+      let currentWord = [];
+      slots.forEach(slot => {
+        if (slot.isSpace) {
+          if (currentWord.length > 0) words.push(currentWord);
+          currentWord = [];
+        } else {
+          currentWord.push(slot);
+        }
+      });
+      if (currentWord.length > 0) words.push(currentWord);
+
+      // Render Slots Grouped By Word
+      words.forEach(wordSlots => {
+        const wordContainer = document.createElement('div');
+        wordContainer.className = 'flex gap-1 sm:gap-2 md:gap-3 flex-nowrap justify-center'; // Keeps letters together
+        
+        wordSlots.forEach(slot => {
+          const btn = document.createElement('button');
+          btn.className = `w-10 h-12 sm:w-12 sm:h-14 md:w-16 md:h-18 flex shrink-0 items-center justify-center text-2xl sm:text-3xl md:text-4xl font-black rounded-xl shadow-inner border-b-4 transition-all duration-200 ${
+            slot.char 
+              ? 'bg-white text-indigo-900 border-indigo-300 hover:bg-indigo-50 hover:border-indigo-400 cursor-pointer' 
+              : 'bg-indigo-950/50 text-transparent border-indigo-800'
+          }`;
+          btn.innerText = slot.char || '_';
+          btn.disabled = !!feedback || !slot.char;
+          btn.onclick = () => handleSlotClick(slot);
+          wordContainer.appendChild(btn);
+        });
+        
+        slotsContainer.appendChild(wordContainer);
+      });
+
+      // Render Jumbled
+      jumbledPool.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = `w-10 h-12 sm:w-12 sm:h-14 md:w-16 md:h-18 flex shrink-0 items-center justify-center text-2xl sm:text-3xl md:text-4xl font-black rounded-xl shadow-lg border-b-4 transition-all duration-300 ${
+          item.used 
+            ? 'opacity-0 scale-50 cursor-default pointer-events-none' 
+            : 'bg-yellow-400 text-yellow-900 border-yellow-600 hover:bg-yellow-300 hover:-translate-y-1 cursor-pointer'
+        }`;
+        btn.innerText = item.char;
+        btn.disabled = item.used || !!feedback;
+        btn.onclick = () => handleJumbledClick(item);
+        jumbledContainer.appendChild(btn);
+      });
+    }
+
+    function handleJumbledClick(item) {
+      if (item.used || feedback !== null) return;
+      const emptySlotIndex = slots.findIndex(s => !s.isSpace && s.char === null);
+      if (emptySlotIndex !== -1) {
+        jumbledPool.find(p => p.id === item.id).used = true;
+        slots[emptySlotIndex].char = item.char;
+        slots[emptySlotIndex].sourceId = item.id;
+        renderSpelling();
+        checkAnswer();
+      }
+    }
+
+    function handleSlotClick(slot) {
+      if (slot.isSpace || slot.char === null || feedback !== null) return;
+      jumbledPool.find(p => p.id === slot.sourceId).used = false;
+      slots[slot.index].char = null;
+      slots[slot.index].sourceId = null;
+      renderSpelling();
+    }
+
+    function checkAnswer() {
+      const isFull = slots.every(s => s.isSpace || s.char !== null);
+      if (isFull && feedback === null) {
+        const currentWord = slots.map(s => s.char).join('');
+        const targetWord = ROOMS[currentLevel].name.toUpperCase();
+        
+        if (currentWord === targetWord) {
+          handleCorrect();
+        } else {
+          handleWrong();
+        }
+      }
+    }
+
+    function handleCorrect() {
+      feedback = 'correct';
+      playSFX('correct');
+      keysCount++;
+      score += 100;
+      el('keys-text').innerText = keysCount;
+      el('score-text').innerText = score;
+      el('feedback-correct-word').innerText = ROOMS[currentLevel].name + "!";
+      el('feedback-correct').classList.remove('hide');
+      
+      setTimeout(() => {
+        el('feedback-correct').classList.add('hide');
+        slots = []; // Clear to prevent race conditions
+        if (currentLevel + 1 < ROOMS.length) {
+          currentLevel++;
+          feedback = null;
+          setupLevel();
+        } else {
+          feedback = null;
+          showWinScreen();
+        }
+      }, 2000);
+    }
+
+    function handleWrong() {
+      feedback = 'wrong';
+      playSFX('wrong');
+      score = Math.max(0, score - 10);
+      el('score-text').innerText = score;
+      el('feedback-wrong').classList.remove('hide');
+      
+      setTimeout(() => {
+        el('feedback-wrong').classList.add('hide');
+        feedback = null;
+        // Reset letters
+        jumbledPool.forEach(p => p.used = false);
+        slots.forEach(s => {
+          if (!s.isSpace) { s.char = null; s.sourceId = null; }
+        });
+        renderSpelling();
+      }, 1200);
+    }
+
+    function showWinScreen() {
+      setScreen('win');
+      const container = el('win-keys-container');
+      container.innerHTML = '';
+      for(let i=0; i<6; i++) {
+        const key = document.createElement('i');
+        key.setAttribute('data-lucide', 'key');
+        key.className = 'text-yellow-400 w-10 h-10 animate-bounce';
+        key.style.animationDelay = `${i * 0.1}s`;
+        container.appendChild(key);
+      }
+      
+      updateLeaderboard();
+      lucide.createIcons();
+    }
+
+    function updateLeaderboard() {
+      el('final-score-text').innerText = score;
+      
+      let scores = JSON.parse(localStorage.getItem('spellEscapeScores') || '[]');
+      scores.push({ name: playerName, score: score });
+      scores.sort((a, b) => b.score - a.score);
+      scores = scores.slice(0, 5);
+      localStorage.setItem('spellEscapeScores', JSON.stringify(scores));
+      
+      const board = el('leaderboard-container');
+      board.innerHTML = '';
+      
+      scores.forEach((s, index) => {
+        const row = document.createElement('div');
+        const isCurrentPlayer = (s.name === playerName && s.score === score);
+        row.className = `flex justify-between items-center px-4 py-2 rounded-lg ${isCurrentPlayer ? 'bg-yellow-400/20 border border-yellow-400/50' : 'bg-indigo-900/50'}`;
+        
+        let rankIcon = '';
+        if (index === 0) rankIcon = '🥇';
+        else if (index === 1) rankIcon = '🥈';
+        else if (index === 2) rankIcon = '🥉';
+        else rankIcon = `<span class="text-indigo-300 w-6 inline-block text-center">${index + 1}</span>`;
+        
+        row.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <span class="text-2xl">${rankIcon}</span>
+            <span class="text-white font-bold text-lg max-w-[150px] truncate">${s.name}</span>
+          </div>
+          <div class="text-green-400 font-black text-xl">${s.score} pts</div>
+        `;
+        board.appendChild(row);
+      });
+    }
+
+    // --- GEMINI API CALLS --- //
+
+    async function generateHint() {
+      const btn = el('hint-btn');
+      const icon = el('hint-icon');
+      
+      btn.disabled = true;
+      icon.innerHTML = `<svg class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+
+      try {
+        const prompt = `You are a helpful English teacher for young Pre-A1 kids. Give a very simple 1-sentence hint for the word "${ROOMS[currentLevel].name}". Do not use the word itself. Use very basic words. Example: "You sleep here." or "You cook food here."`;
+        
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            systemInstruction: { parts: [{ text: "Keep it extremely simple. Max 5 words." }] }
+          })
+        });
+        
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        
+        el('hint-btn').classList.add('hide');
+        el('hint-display').innerText = `✨ ${text.replace(/["']/g, '')}`;
+        el('hint-display').classList.remove('hide');
+        
+      } catch (e) {
+        el('hint-btn').classList.add('hide');
+        el('hint-display').innerText = "✨ Oops, magic failed!";
+        el('hint-display').classList.remove('hide');
+      }
+    }
+
+  </script>
+</body>
+</html>
